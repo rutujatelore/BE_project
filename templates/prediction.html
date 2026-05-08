@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Stock Investment Analyzer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-color: #FFFFFF;
+      --text-color: #333333;
+      --topbar-bg: #F8F8F8;
+      --sidebar-bg: #F0F0F0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .topbar {
+      background-color: var(--topbar-bg);
+    }
+
+    .sidebar {
+      background-color: var(--sidebar-bg);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Topbar -->
+  <div class="topbar p-4 flex justify-between items-center shadow rounded-b-lg">
+    <h1 class="text-3xl font-bold text-red-600">📉 AI Enabled Stock Prediction</h1>
+    <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2 rounded-md">Logout</a>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="flex flex-1 min-h-0">
+    <!-- Sidebar -->
+    <div class="sidebar p-6 w-full md:w-64 shadow-xl flex flex-col space-y-4 min-h-screen">
+      <a href="/" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🏠 Home</a>
+      <a href="/prediction" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🔍 Predict</a>
+      <a href="/optionchain" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">📊 Option Chain</a>
+      <a href="/ticker" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">📄 Ticker Info</a>
+      <a href="/news" class="text-blue-600 font-medium text-lg px-4 py-2 rounded-md bg-blue-100">🌐 News</a>
+    </div>
+
+    <!-- Form Section -->
+    <div class="flex-1 p-8">
+      <div class="max-w-xl mx-auto bg-white p-8 shadow-lg rounded-xl">
+        <h2 class="text-2xl font-bold text-center text-blue-600 mb-6">Stock Investment Analyzer</h2>
+        <form method="POST" class="space-y-5">
+          <div>
+            <label for="amount" class="block text-gray-700 font-medium mb-1">Investment Amount (₹):</label>
+            <input
+              type="number"
+              name="amount"
+              id="amount"
+              class="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              placeholder="Enter investment amount"
+              required
+              value="{{ request.form.amount if request.method == 'POST' else '' }}"
+            />
+          </div>
+
+          <div>
+            <label for="year" class="block text-gray-700 font-medium mb-1">Investment Duration (Years):</label>
+            <input
+              type="number"
+              name="year"
+              id="year"
+              class="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              placeholder="Enter investment duration"
+              required
+              value="{{ request.form.year if request.method == 'POST' else '' }}"
+            />
+          </div>
+
+          <div>
+            <label for="company" class="block text-gray-700 font-medium mb-1">Select Company:</label>
+            <select
+              name="company"
+              id="company"
+              class="w-full border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              required
+            >
+              <option value="" disabled {% if not request.form.company %}selected{% endif %}>-- Choose a Company --</option>
+              {% for company in companies %}
+              <option value="{{ company }}" {% if request.form.company == company %}selected{% endif %}>{{ company }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-md">
+              Check Investment Suggestion
+            </button>
+          </div>
+        </form>
+
+        {% if result %}
+        {% set is_sorry = 'sorry' in result.lower() %}
+        <div class="mt-6 p-4 {{ 'bg-red-100 border-red-600 text-red-800' if is_sorry else 'bg-green-100 border-green-600 text-green-800' }} border-l-4 rounded-lg font-medium">
+          {{ result }}
+        </div>
+      {% endif %}
+      </div>
+    </div>
+  </div>
+</body>
+</html>

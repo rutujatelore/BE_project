@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Indian Stock Market News</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-color: #FFFFFF;
+      --text-color: #333333;
+      --topbar-bg: #F8F8F8;
+      --sidebar-bg: #F0F0F0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background-color: var(--topbar-bg);
+    }
+
+    .sidebar {
+      background-color: var(--sidebar-bg);
+    }
+
+    /* Background container fully covers */
+    .news-background {
+      background-image: url('/static/news_image.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 2rem;
+      box-sizing: border-box;
+    
+    }
+
+    /* Remove any background or padding from glass */
+    .glass {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* News link and text styling */
+    .news-link {
+      color: white;
+      font-weight: 600;
+      font-size: 1.25rem; /* text-xl */
+      display: block;
+      margin-bottom: 0.25rem;
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+
+    .news-link:hover {
+      text-decoration: underline;
+      color: #a3d8f4; /* lighter blue on hover */
+    }
+
+    .news-date {
+      color: #d1d5db; /* Tailwind gray-300 */
+      font-size: 0.875rem; /* text-sm */
+      margin-bottom: 1rem;
+    }
+
+    /* Footer text */
+    .footer-text {
+      color: #d1d5db; /* gray-300 */
+      font-weight: 500;
+      margin-top: 3rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Topbar -->
+  <div class="topbar p-4 flex justify-between items-center shadow rounded-b-lg">
+    <h1 class="text-3xl font-bold text-red-600">📉 AI Enabled Stock Analysis</h1>
+    <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2 rounded-md">Logout</a>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="flex flex-1 min-h-0">
+    <!-- Sidebar -->
+    <div class="sidebar p-6 w-full md:w-64 shadow-xl flex flex-col space-y-4 min-h-screen">
+      <a href="/" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🏠 Home</a>
+      <a href="/prediction" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🔍 Predict</a>
+      <a href="/optionchain" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">📊 Option Chain</a>
+      <a href="/ticker" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">📄 Ticker Info</a>
+      <a href="/news" class="text-blue-600 font-medium text-lg px-4 py-2 rounded-md bg-blue-100">🌐 News</a>
+    </div>
+
+    <!-- News Section with Background -->
+    <div class="flex-1">
+      <div class="news-background rounded-xl shadow-inner max-w-5xl mx-auto">
+        <div class="glass">
+          {% for item in news %}
+          <div class="my-4">
+            <a href="{{ item.link }}" target="_blank" rel="noopener noreferrer" class="news-link">
+              {{ item.title }}
+            </a>
+            <p class="news-date">{{ item.published }}</p>
+          </div>
+          {% endfor %}
+          <p class="footer-text">Data from Moneycontrol RSS feed</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

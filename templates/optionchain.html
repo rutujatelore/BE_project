@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>📊 Options OI Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+  <style>
+    :root {
+      --bg-color: #FFFFFF;
+      --text-color: #333333;
+      --topbar-bg: #F8F8F8;
+      --sidebar-bg: #F0F0F0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .topbar {
+      background-color: var(--topbar-bg);
+    }
+
+    .sidebar {
+      background-color: var(--sidebar-bg);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Topbar -->
+  <div class="topbar p-4 flex justify-between items-center shadow rounded-b-lg">
+    <h1 class="text-3xl font-bold text-red-600">📉AI Enabled Stock Prediction</h1>
+    <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white font-semibold px-4 py-2 rounded-md">Logout</a>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="flex flex-1 min-h-0">
+    <!-- Sidebar -->
+    <div class="sidebar p-6 w-full md:w-64 shadow-xl flex flex-col space-y-4 min-h-screen">
+      <a href="/" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🏠 Home</a>
+      <a href="/prediction" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🔍 Predict</a>
+      <a href="/optionchain" class="text-blue-600 font-medium text-lg px-4 py-2 rounded-md bg-blue-100">📊 Option Chain</a>
+      <a href="/ticker" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">📄 Ticker Info</a>
+      <a href="/news" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🌐 News</a>
+    </div>
+
+    <!-- Content Area -->
+    <div class="flex-1 p-8 overflow-auto">
+      <div class="max-w-7xl mx-auto bg-white p-6 shadow-lg rounded-xl">
+        <h2 class="text-2xl font-bold text-blue-600 mb-6 text-center">Options Data Visualizer</h2>
+
+        <!-- Symbol and Expiry Selection -->
+        <div class="flex flex-wrap gap-4 items-center justify-center mb-6">
+          <label for="symbol" class="font-medium">Select Symbol:</label>
+          <select id="symbol" class="border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"></select>
+
+          <label for="expiry" class="font-medium">Select Expiry:</label>
+          <select id="expiry" class="border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"></select>
+
+          <button onclick="loadData()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-md">
+            Load Data
+          </button>
+        </div>
+
+        <!-- Accuracy Area -->
+        <div id="accuracy" class="mb-8"></div>
+
+        <!-- Charts -->
+        <div class="mb-10">
+          <h3 class="text-xl font-semibold text-gray-800 mb-2">📈 PCR vs Strike Price</h3>
+          <div id="pcrChart" class="rounded-xl" style="height: 500px;"></div>
+        </div>
+
+        <div class="mb-10">
+          <h3 class="text-xl font-semibold text-gray-800 mb-2">🔁 Change in OI vs Strike Price</h3>
+          <div id="chgChart" class="rounded-xl" style="height: 500px;"></div>
+        </div>
+
+        <div class="mb-6">
+          <h3 class="text-xl font-semibold text-gray-800 mb-2">📊 Total OI vs Strike Price</h3>
+          <div id="oiChart" class="rounded-xl" style="height: 500px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script Section -->
+  <script>
+    async function loadSymbols() {
+      const res = await fetch("/api/nifty50");
+      const json = await res.json();
+      const select = document.getElementById("symbol");
+      select.innerHTML = "";
+      json.symbols.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.innerText = s;
+        select.appendChild(opt);
+      });
+      loadExpiries(select.value);
+    }
+
+    async function loadExpiries(symbol) {
+      const res = await fetch(`/api/expiries?symbol=${symbol}`);
+      const json = await res.json();
+      const select = document.getElementById("expiry");
+      select.innerHTML = "";
+      if (json.expiries) {
+        json.expiries.forEach((e) => {
+          const opt = document.createElement("option");
+          opt.value = e;
+          opt.innerText = e;
+          select.appendChild(opt);
+        });
+      }
+    }
+
+    document.getElementById("symbol").addEventListener("change", () => {
+      loadExpiries(document.getElementById("symbol").value);
+    });
+
+    async function loadData() {
+      const symbol = document.getElementById("symbol").value;
+      const expiry = document.getElementById("expiry").value;
+      const res = await fetch(`/api/data?symbol=${symbol}&expiry=${expiry}`);
+      const json = await res.json();
+      if (json.error) {
+        alert("Error: " + json.error);
+        return;
+      }
+
+      // PCR chart
+      const pcrTrace = {
+        x: json.pcr_data.map((d) => d["Strike Price"]),
+        y: json.pcr_data.map((d) => d["PCR"]),
+        mode: "lines+markers",
+        name: "PCR",
+        marker: { color: "purple" },
+        hovertemplate:
+          "<b>Strike Price:</b> %{x}<br>" +
+          "<b>PCR:</b> %{y:.2f}<br>" +
+          "<b>Recommendation:</b> %{customdata}<extra></extra>",
+        customdata: json.pcr_data.map((d) =>
+          d["PCR"] > 1 ? "Take Put" : d["PCR"] < 0.7 ? "Take Call" : "Neutral"
+        ),
+      };
+
+      const spotAnnotation = {
+        text: ` Spot (ATM) Strike: <b>${json.atm_strike}</b>`,
+        showarrow: false,
+        align: "center",
+        xref: "paper",
+        yref: "paper",
+        x: 1,
+        y: 1.15,
+        xanchor: "right",
+        bordercolor: "black",
+        borderwidth: 1,
+        bgcolor: "#fff",
+        font: { size: 14 },
+      };
+
+      Plotly.newPlot("pcrChart", [pcrTrace], {
+        // title: "PCR vs Strike Price",
+        xaxis: { title: "Strike Price" },
+        yaxis: { title: "PCR", range: [0, 2] ,dtick:0.2},
+        annotations: [spotAnnotation],
+      });
+
+      // Change in OI
+      const ceChgTrace = {
+        x: json.ce_data.map((d) => d.strike),
+        y: json.ce_data.map((d) => d.chg_oi),
+        name: "CE Change OI",
+        type: "bar",
+        marker: { color: "steelblue" },
+      };
+
+      const peChgTrace = {
+        x: json.pe_data.map((d) => d.strike),
+        y: json.pe_data.map((d) => d.chg_oi),
+        name: "PE Change OI",
+        type: "bar",
+        marker: { color: "darkorange" },
+      };
+
+      Plotly.newPlot("chgChart", [ceChgTrace, peChgTrace], {
+        // title: "Change in OI vs Strike Price",
+        xaxis: { title: "Strike Price"},
+        yaxis:{title:"Change in OI"},
+        barmode: "group",
+        shapes: [{
+          type: "line",
+          x0: json.atm_strike,
+          x1: json.atm_strike,
+          y0: 0,
+          y1: 1,
+          yref: "paper",
+          line: { color: "black", dash: "dot" },
+        }],
+        annotations: [{
+          x: json.atm_strike,
+          y: 1.05,
+          yref: "paper",
+          text: "ATM",
+          showarrow: false,
+        }],
+      });
+
+      // Total OI
+      const ceOiTrace = {
+        x: json.ce_data.map((d) => d.strike),
+        y: json.ce_data.map((d) => d.oi),
+        name: "CE OI",
+        type: "bar",
+        marker: { color: "steelblue" },
+      };
+
+      const peOiTrace = {
+        x: json.pe_data.map((d) => d.strike),
+        y: json.pe_data.map((d) => d.oi),
+        name: "PE OI",
+        type: "bar",
+        marker: { color: "darkorange" },
+      };
+
+      Plotly.newPlot("oiChart", [ceOiTrace, peOiTrace], {
+        // title: "Total OI vs Strike Price",
+        xaxis: { title: "Strike Price"},
+        yaxis:{title:"Total OI"},
+        barmode: "group",
+        shapes: [{
+          type: "line",
+          x0: json.atm_strike,
+          x1: json.atm_strike,
+          y0: 0,
+          y1: 1,
+          yref: "paper",
+          line: { color: "black", dash: "dot" },
+        }],
+        annotations: [{
+          x: json.atm_strike,
+          y: 1.05,
+          yref: "paper",
+          text: "ATM",
+          showarrow: false,
+        }],
+      });
+    }
+
+    window.onload = loadSymbols;
+  </script>
+</body>
+</html>

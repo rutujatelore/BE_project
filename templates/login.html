@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: url('/static/login_image.jpg') no-repeat center center fixed;
+      background-size: cover;
+      position: relative;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 100%;
+      background-color: rgba(0, 0, 0, 0.3);
+      z-index: 0;
+    }
+
+    .intro-section {
+      position: relative;
+      z-index: 1;
+      color: #ffffff;
+      max-width: 800px;
+      padding: 0 20px;
+      margin-bottom: 20px;
+      user-select: none;
+    }
+
+    .intro-section h1 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .intro-section p {
+      font-size: 16px;
+      color: #e0e0e0;
+      line-height: 1.6;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .form-container {
+      position: relative;
+      z-index: 1;
+      background-color: rgba(42, 42, 42, 0.95);
+      padding: 30px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 360px;
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .form-container h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .form-container input[type="text"],
+    .form-container input[type="password"] {
+      width: 100%;
+      padding: 12px 40px 12px 12px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 6px;
+      background-color: #333;
+      color: #fff;
+      font-size: 15px;
+      position: relative;
+    }
+
+    /* Password toggle button */
+    .password-wrapper {
+      position: relative;
+    }
+
+    .toggle-password {
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: #aaa;
+      font-size: 14px;
+      user-select: none;
+    }
+
+    .toggle-password:hover {
+      color: #fff;
+    }
+
+    .form-container label.remember-me {
+      display: flex;
+      align-items: center;
+      font-size: 14px;
+      margin: 10px 0 15px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .form-container label.remember-me input {
+      margin-right: 8px;
+    }
+
+    .form-container button {
+      width: 100%;
+      padding: 12px;
+      background-color: #007bff;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .form-container button:hover:not(:disabled) {
+      background-color: #0056b3;
+    }
+
+    .form-container button:disabled {
+      background-color: #004494;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-top: 3px solid white;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      animation: spin 1s linear infinite;
+      margin-left: 8px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .form-container p {
+      margin-top: 15px;
+      text-align: center;
+      font-size: 14px;
+      user-select: none;
+    }
+
+    .form-container p a {
+      color: #1e90ff;
+      text-decoration: none;
+    }
+
+    .form-container p a:hover {
+      text-decoration: underline;
+    }
+
+    #error-message {
+      color: #ff6b6b;
+      text-align: center;
+      margin-top: 10px;
+      min-height: 20px;
+      font-weight: 600;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 400px) {
+      .intro-section h1 {
+        font-size: 22px;
+      }
+      .intro-section p {
+        font-size: 14px;
+      }
+      .form-container {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay"></div>
+
+  <!-- 🔹 Introductory Section -->
+  <div class="intro-section">
+    <h1>AI-Powered Stock Insights at Your Fingertips.</h1>
+    <p>
+      This platform empowers beginner to intermediate investors by combining real-time technical analysis, short-term price predictions, options trading signals, and fundamental evaluation into one intelligent system. Enter a company and investment amount to receive a personalized recommendation based on AI-driven insights.
+    </p>
+  </div>
+
+  <!-- 🔹 Login Form Section -->
+  <div class="form-container">
+    <form id="login-form">
+      <h2>Login</h2>
+      <input type="text" name="username" placeholder="Username" required autocomplete="username" />
+      <div class="password-wrapper">
+        <input type="password" name="password" placeholder="Password" required autocomplete="current-password" />
+        <span class="toggle-password" id="toggle-password">Show</span>
+      </div>
+      <label class="remember-me">
+        <input type="checkbox" name="remember" />
+        Remember me
+      </label>
+      <button type="submit" id="login-button">Login</button>
+      <p>Don't have an account? <a href="/register">Register</a></p>
+      <div id="error-message"></div>
+    </form>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById('login-form');
+    const errorMessage = document.getElementById('error-message');
+    const loginButton = document.getElementById('login-button');
+    const togglePassword = document.getElementById('toggle-password');
+    const passwordInput = loginForm.password;
+
+    // Show/hide password toggle
+    togglePassword.addEventListener('click', () => {
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        togglePassword.textContent = 'Hide';
+      } else {
+        passwordInput.type = 'password';
+        togglePassword.textContent = 'Show';
+      }
+    });
+
+    loginForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      errorMessage.textContent = ''; // Clear previous errors
+
+      const username = loginForm.username.value.trim();
+      const password = loginForm.password.value.trim();
+
+      // Disable button and show spinner
+      loginButton.disabled = true;
+      loginButton.innerHTML = 'Logging in <div class="spinner"></div>';
+
+      fetch('/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+      })
+      .then(response => response.json())
+      .then(data => {
+        loginButton.disabled = false;
+        loginButton.textContent = 'Login';
+
+        if (data.success) {
+          alert(data.message);
+          window.location.href = '/';
+        } else {
+          errorMessage.textContent = data.message;
+        }
+      })
+      .catch(error => {
+        loginButton.disabled = false;
+        loginButton.textContent = 'Login';
+        console.error('Login error:', error);
+        errorMessage.textContent = 'An error occurred during login. Please try again.';
+      });
+    });
+  </script>
+</body>
+</html>

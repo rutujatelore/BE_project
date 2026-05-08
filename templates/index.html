@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>📉 AI Enabled Stock Analysis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1"></script>
+  <style>
+    :root {
+      --bg-color: #FFFFFF;
+      --text-color: #333333;
+      --topbar-bg: #F8F8F8;
+      --sidebar-bg: #F0F0F0;
+      --button-bg: #E0E0E0;
+      --button-text: #333333;
+      --input-bg: #FFFFFF;
+      --input-border: #D1D5DB;
+      --chart-bg: #FFFFFF;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .topbar {
+      background-color: var(--topbar-bg);
+    }
+
+    .sidebar {
+      background-color: var(--sidebar-bg);
+    }
+
+    .chart-container {
+      background-color: var(--chart-bg);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Topbar -->
+  <div class="topbar p-4 flex flex-wrap justify-between items-center shadow rounded-b-lg">
+    <h1 class="text-3xl font-bold text-red-600">📉 AI Enabled Stock Analysis</h1>
+    <div class="flex flex-wrap items-center space-x-4">
+      <form method="POST" action="/set_ticker" class="flex space-x-2">
+        <div class="relative">
+          <input type="text" name="ticker" id="ticker-input" autocomplete="off"
+            class="p-2 rounded-lg border border-gray-300 focus:outline-none w-64"
+            placeholder="Enter Ticker (e.g., TCS.NS)" oninput="filterSuggestions()" />
+          <ul id="ticker-suggestions"
+            class="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-lg max-h-60 overflow-y-auto shadow-lg hidden">
+          </ul>
+        </div>
+        <button type="submit"
+          class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+          Change Ticker
+        </button>
+      </form>
+      <form method="POST" action="/logout">
+        <button type="submit"
+          class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition">
+          Logout
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="flex flex-1 flex-col md:flex-row">
+    <!-- Sidebar -->
+    <div class="sidebar p-6 w-full md:w-64 shadow-xl flex flex-col space-y-4">
+      <a href="/" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🏠 Home</a>
+      <a href="/prediction" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🔍 Predict</a>
+      <a href="/optionchain" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">📊 Option Chain</a>
+      <a href="/ticker" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">📄 Ticker Info</a>
+      <a href="/news" class="hover:text-blue-600 font-medium text-lg px-4 py-2 rounded-md hover:bg-gray-100">🌐 News</a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 p-6 flex flex-col items-center">
+      <h2 class="text-2xl font-bold mb-2 text-blue-600 text-center">📈 Real-Time Stock Price</h2>
+      <h3 class="text-md mb-4 text-center">With 10-Minute Trend Prediction</h3>
+      <h3 class="text-md mb-6 text-green-600 font-semibold">Accuracy: <span id="accuracy-value">Loading...</span>%</h3>
+      
+      <div class="flex justify-end w-full max-w-4xl mb-2">
+        <button onclick="resetZoom()" class="bg-gray-300 text-sm text-black px-3 py-1 rounded hover:bg-gray-400 transition">
+          🔄 Reset Zoom
+        </button>
+      </div>
+
+      <div class="chart-container w-full max-w-4xl h-[500px] p-4 rounded-lg shadow-2xl">
+        <canvas id="myChart" class="w-full h-full"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    let allTickers = [];
+
+    fetch('/get_tickers')
+      .then(res => res.json())
+      .then(tickers => {
+        allTickers = tickers;
+      });
+
+    function filterSuggestions() {
+      const input = document.getElementById('ticker-input');
+      const suggestionsBox = document.getElementById('ticker-suggestions');
+      const query = input.value.toLowerCase();
+
+      suggestionsBox.innerHTML = '';
+      if (!query) {
+        suggestionsBox.classList.add('hidden');
+        return;
+      }
+
+      const filtered = allTickers.filter(t => t.toLowerCase().includes(query)).slice(0, 10);
+      if (filtered.length === 0) {
+        suggestionsBox.classList.add('hidden');
+        return;
+      }
+
+      filtered.forEach(ticker => {
+        const item = document.createElement('li');
+        item.className = 'px-4 py-2 hover:bg-blue-100 cursor-pointer';
+        item.textContent = ticker;
+        item.onclick = () => {
+          input.value = ticker;
+          suggestionsBox.classList.add('hidden');
+        };
+        suggestionsBox.appendChild(item);
+      });
+
+      suggestionsBox.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('ticker-input').contains(e.target)) {
+        document.getElementById('ticker-suggestions').classList.add('hidden');
+      }
+    });
+
+    const ctx = document.getElementById('myChart').getContext('2d');
+    let currentTicker = 'ADANIENT.NS';
+
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Actual Price',
+            borderColor: 'rgb(59, 130, 246)',
+            data: [],
+            fill: false,
+            spanGaps: true,
+          },
+          {
+            label: 'Predicted Price',
+            borderColor: 'rgb(239, 68, 68)',
+            borderDash: [5, 5],
+            data: [],
+            fill: false,
+            spanGaps: true,
+          },
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 0 },
+        scales: {
+          x: {
+            title: { display: true, text: 'Time', color: 'var(--text-color)' },
+            ticks: { color: 'var(--text-color)' },
+            grid: { color: 'rgba(0, 0, 0, 0.1)' }
+          },
+          y: {
+            title: { display: true, text: 'Price', color: 'var(--text-color)' },
+            ticks: { color: 'var(--text-color)' },
+            grid: { color: 'rgba(0, 0, 0, 0.1)' }
+          }
+        },
+        plugins: {
+          legend: { labels: { color: 'var(--text-color)' } },
+          zoom: {
+            zoom: {
+              wheel: { enabled: true },
+              pinch: { enabled: true },
+              mode: 'xy'
+            },
+            pan: {
+              enabled: true,
+              mode: 'xy'
+            }
+          }
+        }
+      }
+    });
+
+    function resetZoom() {
+      chart.resetZoom();
+    }
+
+    function updateCharts(ticker) {
+      fetch('/data')
+        .then(res => res.json())
+        .then(data => {
+          const actual = data.actual;
+          const predicted = data.predicted;
+
+          const labels = [...actual.map(p => p[0]), ...predicted.map(p => p[0])];
+          const uniqueLabels = [...new Set(labels)].sort();
+
+          const actualData = uniqueLabels.map(label => actual.find(p => p[0] === label)?.[1] ?? null);
+          const predictedData = uniqueLabels.map(label => predicted.find(p => p[0] === label)?.[1] ?? null);
+
+          chart.data.labels = uniqueLabels;
+          chart.data.datasets[0].data = actualData;
+          chart.data.datasets[1].data = predictedData;
+          chart.update();
+
+          document.getElementById('accuracy-value').textContent =
+            data.accuracy !== null ? data.accuracy.toFixed(2) : 'N/A';
+        })
+        .catch(err => console.error('Error fetching data:', err));
+    }
+
+    setInterval(() => updateCharts(currentTicker), 1000);
+    updateCharts(currentTicker);
+  </script>
+</body>
+</html>
